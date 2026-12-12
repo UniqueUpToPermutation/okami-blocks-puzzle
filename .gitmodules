@@ -1,0 +1,3 @@
+[submodule ".okami"]
+	path = .okami
+	url = https://github.com/UniqueUpToPermutation/okami-rs.git

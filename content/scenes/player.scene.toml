@@ -1,0 +1,146 @@
+# The player: a cube that rolls over the level's faces, painting them.
+# Placed in a level as a Prefab: where its instance is, it starts (rounded
+# to a cell). Its behaviour, `move`, takes it where it's told, by the
+# signal `move`; the game (crates/blocks/src/player.rs) paints the faces it
+# lands on and colours `body`; the state machine, `player`, animates the
+# body: breathing while idle, a squash while rolling.
+
+[[entity]]
+name = "player"
+[entity.Transform]
+[entity.Tags]
+player = true     # how the controller finds it
+[entity.Player]
+color = "red"
+[entity.Behaviour]
+graph = "move"
+
+[[entity]]
+name = "body"
+parent = "player"
+[entity.Transform]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#player.mesh"
+material = "blocks.gen.toml#player.material"
+color = [0.85, 0.08, 0.06, 1]
+[entity.PlayerBody]
+
+# ------------------------------------------------------------------------
+# Animations (docs/design/timeline.md): the state machine plays them.
+
+# Breathing: a slow swell.
+[[animation]]
+name = "idle"
+length = 2.0
+loop = true
+
+# A squash on the way over, back to size by the landing.
+[[animation]]
+name = "roll"
+length = 0.28
+loop = true
+
+# ------------------------------------------------------------------------
+# The state machine (docs/design/state-machines.md).
+
+[[machine]]
+name = "player"
+initial = "idle"
+
+[[state]]
+machine = "player"
+name = "idle"
+animations = ["idle"]
+place = [0, 0]
+
+[[state]]
+machine = "player"
+name = "rolling"
+animations = ["roll"]
+place = [300, 0]
+
+[[transition]]
+machine = "player"
+from = "idle"
+to = "rolling"
+trigger = "roll"
+duration = 0.06
+
+[[transition]]
+machine = "player"
+from = "rolling"
+to = "idle"
+trigger = "land"
+duration = 0.2
+
+# ------------------------------------------------------------------------
+# Tracks.
+
+[[track]]
+animation = "idle"
+entity = "body"
+field = "Transform"
+keys = [
+  { time = 0, scale = 1.0 },
+  { time = 1, scale = 1.04 },
+  { time = 2, scale = 1.0 },
+]
+
+[[track]]
+animation = "roll"
+entity = "body"
+field = "Transform"
+keys = [
+  { time = 0, scale = 1.0 },
+  { time = 0.14, scale = 0.92 },
+  { time = 0.28, scale = 1.0 },
+]
+
+# ------------------------------------------------------------------------
+# Moving (okami's docs/design/behaviours.md). `move`, its value a face to go
+# to (as `face_at` gives it), starts it: it finds the way there, through
+# the level's navigation graph (on the entity tagged `navigation`), and makes
+# one timeline, in the scene above (the level), that rolls it all along it.
+# The timeline says each face it lands on as it goes (the game paints them).
+# `roll` waits for its end; then it tells who asked: `arrived`. Asked to go
+# where it can't, or while it isn't `idle`: `refused`. The state machine,
+# `player`, is what knows whether it's on its way.
+
+[behaviours.move.variables]
+roll_time = 0.28     # seconds, each roll
+
+[behaviours.move.nodes]
+here = { op = "get", component = "WorldTransform", field = "translation" }
+level = { op = "parent" }
+rolls = { op = "child", of = "parent_node", tag = "navigation" }
+way = { op = "find_path", graph = "rolls", from = "here", to = "asked.value" }
+
+# Told to go somewhere.
+asked = { op = "on", signal = "move", then = "free", comment = "Told to go to a face" }
+free = { op = "branch", if = { op = "and", a = { op = "in_state", machine = "player", state = "idle" }, b = { op = "gt", a = "way.cost", b = 0 } }, then = "roll_anim", else = "refuse" }
+refuse = { op = "send", signal = "refused", to = "asked.from" }
+roll_anim = { op = "fire", machine = "player", trigger = "roll", then = "roll" }
+roll = { op = "roll_timeline", in = "level", path = "way.path", onto = "asked.value", time = "roll_time", then = "land_anim", comment = "Goes on once it's there" }
+
+# There.
+land_anim = { op = "fire", machine = "player", trigger = "land", then = "tell" }
+tell = { op = "send", signal = "arrived", to = "asked.from" }
+parent_node = { op = "parent" }
+
+[behaviours.move.places]
+asked = [0, 0]
+free = [1060, 0]
+"free.if" = [860, 68]
+"free.if.a" = [660, 183]
+"free.if.b" = [660, 298]
+here = [17, 517]
+land_anim = [2040, 0]
+level = [1546, 142]
+refuse = [1352, 288]
+roll = [1780, 0]
+"roll.time" = [1542, 230]
+roll_anim = [1320, 0]
+rolls = [91, 404]
+tell = [2300, 0]
+way = [370, 365]
+parent_node = [-123, 410]

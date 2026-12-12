@@ -1,0 +1,204 @@
+# The first level: a 3×3 floor floating in space, a two-block pillar at
+# its back corner. Paint sources: a blue face on the floor, a green one on
+# its right side. Goals (the rings): red on the floor, blue on top of the
+# pillar, blue under the floor's middle, green on its left side.
+#
+# Each block is a cell: a `Block` (each face's paint and goal: `top`,
+# `top_goal`, ... by the world's axes, top = +y), a `BoxCollider`
+# (on layer 1: how the game knows the cell is solid) and a mesh. The player
+# and the character controller are instances of their own scenes.
+
+[[entity]]
+name = "camera"
+[entity.Transform]
+translation = [3.4, 3.6, 4.6]
+rotation_degrees = [-32.8557, 30.0076, 17.9]
+[entity.Camera]
+tonemap = "aces"
+
+# A sun from above and to the front, casting shadows; a soft ambient so
+# undersides and ceilings aren't black.
+[[entity]]
+name = "sun"
+[entity.Transform]
+translation = [-0.6, 3.4, 0]   # only where its icon is in the scene editor
+rotation_degrees = [-49.3081, 16.3488, -59.4863]
+[entity.Light]
+kind = "directional"
+color = [1.0, 0.96, 0.9]
+intensity = 1.3
+shadows = true
+[entity.Ambient]
+color = [0.7, 0.8, 1.0]
+intensity = 0.25
+
+[[entity]]
+name = "player"
+[entity.Transform]
+translation = [0, 1, 0]
+[entity.Prefab]
+scene = "scenes/player.scene.toml"
+
+[[entity]]
+name = "controller"
+[entity.Transform]    # only where its icon is in the scene editor
+translation = [-2, 2, 0]
+[entity.Prefab]
+scene = "scenes/controller.scene.toml"
+
+[[entity]]
+name = "blocks"
+[entity.Transform]
+[entity.Tags]
+navigation = true   # how the player finds it
+[entity.RollGraph]  # gets a NavGraph: every way to roll over the blocks
+
+[[entity]]
+name = "block -1 0 -1"
+parent = "blocks"
+[entity.Transform]
+translation = [-1, 0, -1]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+
+[[entity]]
+name = "block -1 0 0"
+parent = "blocks"
+[entity.Transform]
+translation = [-1, 0, 0]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+left_goal = "green"
+
+[[entity]]
+name = "block -1 0 1"
+parent = "blocks"
+[entity.Transform]
+translation = [-1, 0, 1]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+top = "blue"
+
+[[entity]]
+name = "block 0 0 -1"
+parent = "blocks"
+[entity.Transform]
+translation = [0, 0, -1]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+top_goal = "red"
+
+[[entity]]
+name = "block 0 0 0"
+parent = "blocks"
+[entity.Transform]
+translation = [0, 0, 0]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+bottom_goal = "blue"
+
+[[entity]]
+name = "block 0 0 1"
+parent = "blocks"
+[entity.Transform]
+translation = [0, 0, 1]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+
+[[entity]]
+name = "block 1 0 -1"
+parent = "blocks"
+[entity.Transform]
+translation = [1, 0, -1]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+
+[[entity]]
+name = "block 1 0 0"
+parent = "blocks"
+[entity.Transform]
+translation = [1, 0, 0]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+
+[[entity]]
+name = "block 1 0 1"
+parent = "blocks"
+[entity.Transform]
+translation = [1, 0, 1]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+top_goal = "none"
+right = "green"
+
+[[entity]]
+name = "block 1 1 -1"
+parent = "blocks"
+[entity.Transform]
+translation = [1, 1, -1]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+
+[[entity]]
+name = "block 1 2 -1"
+parent = "blocks"
+[entity.Transform]
+translation = [1, 2, -1]
+[entity.MeshDraw]
+mesh = "blocks.gen.toml#block.mesh"
+material = "blocks.gen.toml#block.material"
+color = [0.16, 0.18, 0.24, 1]
+[entity.BoxCollider]
+layers = 1
+[entity.Block]
+top_goal = "blue"

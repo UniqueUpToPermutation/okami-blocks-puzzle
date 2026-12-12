@@ -1,0 +1,26 @@
+[package]
+name = "blocks"
+description = "The game: a cube rolling over floating blocks, painting their faces. Its components and its blocks in the sim."
+edition.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+okami-block.workspace = true
+okami-engine.workspace = true
+okami-ecs.workspace = true
+# The scene's components (MeshDraw, Camera, Transform) and debug drawing.
+okami-visual.workspace = true
+# The sim's Game, step clock and colliders.
+okami-sim.workspace = true
+# Behaviours' signals and enums (#[derive(BehaviourEnum)]).
+okami-behaviour.workspace = true
+serde.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+# Reading scene-file tables in tests.
+toml = "1"
+# The snapshot example: the project rendered offscreen (okami's headless harness).
+okami-examples = { path = "../../.okami/crates/okami-examples" }
+image = { version = "0.25", default-features = false, features = ["png"] }

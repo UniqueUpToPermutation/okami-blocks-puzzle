@@ -1,0 +1,62 @@
+# The game's meshes and materials, shared by its scenes: named
+# "blocks.gen.toml#<generator>.<output>" (docs/design/scene-generators.md).
+# Every material is lit by the scene's lights and tinted by the draw's
+# colour (MeshDraw.color), which the game sets: a tile's paint, the
+# player's colour.
+
+# ------------------------------------------------------------------------
+[generators.block]
+# A block of the level: a unit cube, dark, so its painted tiles stand out.
+
+[generators.block.comments]
+what = { text = "A level block: a unit cube, lit, in the draw's colour." }
+
+[generators.block.outputs.mesh]
+kind = "mesh"
+value = { op = "cube", size = 1.0 }
+
+[generators.block.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "engine:functions/lambert", base_color = "vertex_color.rgb" }
+
+# ------------------------------------------------------------------------
+[generators.tile]
+# A face's tile: a unit cube the game flattens onto the face; its colour is
+# the face's paint. A little of its own light, so paint reads in shadow.
+
+[generators.tile.comments]
+what = { text = "A face's tile: lit, plus a little of its own colour so paint reads in shadow." }
+
+[generators.tile.nodes]
+lit = { op = "engine:functions/lambert", base_color = "vertex_color.rgb" }
+
+[generators.tile.outputs.mesh]
+kind = "mesh"
+value = { op = "cube", size = 1.0 }
+
+[generators.tile.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "add", a = "lit", b = { op = "mul", a = "vertex_color.rgb", b = 0.12 } }
+
+# ------------------------------------------------------------------------
+[generators.player]
+# The player: a cube a little smaller than a cell, glossy, glowing at its
+# rim in its own colour.
+
+[generators.player.comments]
+what = { text = "The player: glossy, its colour glowing where it turns away from the eye." }
+
+[generators.player.nodes]
+lit  = { op = "engine:functions/blinn_phong", base_color = "vertex_color.rgb", shininess = 48.0 }
+rim  = { op = "pow", a = { op = "sub", a = 1.0, b = { op = "max", a = { op = "dot", a = "world_normal", b = "view_dir" }, b = 0.0 } }, b = 3.0 }
+
+[generators.player.outputs.mesh]
+kind = "mesh"
+value = { op = "cube", size = 0.86 }
+
+[generators.player.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "add", a = "lit", b = { op = "mul", a = "vertex_color.rgb", b = { op = "add", a = 0.15, b = "rim" } } }
