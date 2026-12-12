@@ -10,11 +10,12 @@
 //! - [`signals::Signal`] are the signals its behaviours send;
 //! - [`behaviours`] are the game's own blocks for the scenes' behaviours,
 //!   which do the rest: the controller's sends the player to the face
-//!   clicked and shows the way to the one under the mouse, the player's finds the way and rolls it there.
+//!   clicked and shows the way to the one under the mouse, the player's finds the way and rolls it there, the camera's
+//!   turns it when a key is pressed.
 //!
 //! Scenes (content/scenes): `level.scene.toml` (the default scene: blocks,
-//! camera, lights, and an instance of each of the next two),
-//! `player.scene.toml`, `controller.scene.toml`. Which cells are solid comes
+//! lights, and an instance of each of the next three), `player.scene.toml`,
+//! `controller.scene.toml`, `camera.scene.toml`. Which cells are solid comes
 //! from the blocks' `BoxCollider`s, through the sim's colliders' tree.
 
 pub mod behaviours;

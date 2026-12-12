@@ -5,16 +5,15 @@
 #
 # Each block is a cell: a `Block` (each face's paint and goal: `top`,
 # `top_goal`, ... by the world's axes, top = +y), a `BoxCollider`
-# (on layer 1: how the game knows the cell is solid) and a mesh. The player
-# and the character controller are instances of their own scenes.
+# (on layer 1: how the game knows the cell is solid) and a mesh. The player,
+# the character controller and the camera are instances of their own scenes.
 
 [[entity]]
 name = "camera"
 [entity.Transform]
-translation = [3.4, 3.6, 4.6]
-rotation_degrees = [-32.8557, 30.0076, 17.9]
-[entity.Camera]
-tonemap = "aces"
+translation = [0, 1, 0]   # the middle of the level: what it turns around
+[entity.Prefab]
+scene = "prefabs/camera.scene.toml"
 
 # A sun from above and to the front, casting shadows; a soft ambient so
 # undersides and ceilings aren't black.
@@ -37,14 +36,14 @@ name = "player"
 [entity.Transform]
 translation = [0, 1, 0]
 [entity.Prefab]
-scene = "scenes/player.scene.toml"
+scene = "prefabs/player.scene.toml"
 
 [[entity]]
 name = "controller"
 [entity.Transform]    # only where its icon is in the scene editor
 translation = [-2, 2, 0]
 [entity.Prefab]
-scene = "scenes/controller.scene.toml"
+scene = "prefabs/controller.scene.toml"
 
 [[entity]]
 name = "blocks"

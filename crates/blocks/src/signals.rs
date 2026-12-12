@@ -12,4 +12,6 @@ pub enum Signal {
     Arrived,
     /// From the player, to whoever sent `move`: it can't, or is busy.
     Refused,
+    /// To the camera: turn a quarter about one of its own axes (its value).
+    Turn,
 }

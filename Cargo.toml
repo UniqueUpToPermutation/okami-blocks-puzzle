@@ -16,6 +16,7 @@ version = "0.1.0"
 [workspace.dependencies]
 okami-engine = { path = ".okami/crates/okami-engine" }
 okami-block = { path = ".okami/crates/okami-block" }
+okami-core = { path = ".okami/crates/okami-core" }
 # The window (`winit` module). Only what an engine needs.
 okami-ui = { path = ".okami/crates/okami-ui", default-features = false, features = ["winit"] }
 # Content: compiling content/ and loading it (`content` module).
@@ -38,3 +39,8 @@ log = "0.4"
 # painfully slow unoptimised), while the project's own crates build fast.
 [profile.dev.package."*"]
 opt-level = 3
+# No debug info for them: every program linked carries its own copy
+# (the app's .pdb is ~27 MB instead of ~305), and linking is faster. Remove to
+# inspect variables inside a dependency.
+# okami's crates are dependencies here, so this covers them too.
+debug = false

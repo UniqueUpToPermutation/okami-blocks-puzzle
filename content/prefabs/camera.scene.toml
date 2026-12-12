@@ -1,0 +1,123 @@
+# The game's camera: placed in a level as a Prefab at the middle of what it
+# looks at. The arrows or WASD turn it a quarter about that middle: left and
+# right around it, up and down over the top and underneath (there's no up in
+# this game, so it goes all the way round).
+#
+# It turns about the level's own axes, so the blocks' grid looks the same from
+# every side. The `rig` is what turns (the behaviour `turn`); the camera
+# hangs off it: move that, in here, to look from closer or at another angle.
+
+[[entity]]
+name = "rig"
+[entity.Transform]
+[entity.Behaviour]
+graph = "turn"
+[entity.EditorIcon]
+icon = "device-camera-video"
+
+[[entity]]
+name = "camera"
+parent = "rig"
+[entity.Transform]
+translation = [3.5, 3.29, 5.09]
+rotation_degrees = [-32.8557, 30.0076, 17.9]
+[entity.Camera]
+tonemap = "aces"
+
+# ------------------------------------------------------------------------
+# Whether it's turning (docs/design/state-machines.md): `turn`, below, moves
+# it on and asks it.
+
+[[machine]]
+name = "camera"
+initial = "still"
+
+[[state]]
+machine = "camera"
+name = "still"
+place = [0, 0]
+
+[[state]]
+machine = "camera"
+name = "turning"
+place = [300, 0]
+
+[[transition]]
+machine = "camera"
+from = "still"
+to = "turning"
+trigger = "turn"
+
+[[transition]]
+machine = "camera"
+from = "turning"
+to = "still"
+trigger = "turned"
+
+# ------------------------------------------------------------------------
+# Turning (okami's docs/design/behaviours.md): each key sends the rig itself
+# the signal `turn`, with the axis to turn about (the rig's own, as it's turned
+# by then). If it's `still`, it turns. If it's turning already, that's kept in
+# `next` (the last one pressed) and it goes on with it when it's there.
+
+[behaviours.turn.variables]
+turn_time = 0.3      # seconds, each quarter
+next = [0, 0, 0]     # the axis of the turn after this one; zero: none
+
+[behaviours.turn.nodes]
+key_a = { op = "on_key", key = "KeyA", then = "left" }
+arrow_left = { op = "on_key", key = "ArrowLeft", then = "left" }
+key_d = { op = "on_key", key = "KeyD", then = "right" }
+arrow_right = { op = "on_key", key = "ArrowRight", then = "right" }
+key_w = { op = "on_key", key = "KeyW", then = "up" }
+arrow_up = { op = "on_key", key = "ArrowUp", then = "up" }
+key_s = { op = "on_key", key = "KeyS", then = "down" }
+arrow_down = { op = "on_key", key = "ArrowDown", then = "down" }
+
+left = { op = "send", signal = "turn", to = "self", value = [0, -1, 0], comment = "The camera goes left" }
+right = { op = "send", signal = "turn", to = "self", value = [0, 1, 0], comment = "Right" }
+up = { op = "send", signal = "turn", to = "self", value = [-1, 0, 0], comment = "Up and over" }
+down = { op = "send", signal = "turn", to = "self", value = [1, 0, 0], comment = "Down and under" }
+
+level = { op = "parent" }
+asked = { op = "on", signal = "turn", then = "free" }
+free = { op = "branch", if = { op = "in_state", machine = "camera", state = "still" }, then = ["start", "forget", "first"], else = "keep" }
+start = { op = "fire", machine = "camera", trigger = "turn" }
+first = { op = "quarter_turn", in = "level", axis = "asked.value", time = "turn_time", then = "more" }
+keep = { op = "set_var", var = "next", value = "asked.value", comment = "Busy: do it next" }
+
+# There: on with the next, if there is one.
+more = { op = "branch", if = { op = "ne", a = "next", b = [0, 0, 0] }, then = ["forget", "again"], else = "done" }
+forget = { op = "set_var", var = "next", value = [0, 0, 0] }
+again = { op = "quarter_turn", in = "level", axis = "next", time = "turn_time", then = "more" }
+done = { op = "fire", machine = "camera", trigger = "turned" }
+
+[behaviours.turn.places]
+key_a = [0, 0]
+arrow_left = [0, 110]
+key_d = [0, 240]
+arrow_right = [0, 350]
+key_w = [0, 480]
+arrow_up = [0, 590]
+key_s = [0, 720]
+arrow_down = [0, 830]
+left = [260, 40]
+right = [260, 280]
+up = [260, 520]
+down = [260, 760]
+asked = [560, 300]
+free = [850, 247]
+"free.if" = [560, 450]
+level = [820, 560]
+start = [1100, 120]
+forget = [1700, 120]
+first = [1186, 297]
+keep = [1133, 448]
+more = [1466, 214]
+"more.if" = [1130, 700]
+again = [1779, 267]
+done = [1812, 490]
+"again.axis" = [1500, 368]
+"again.time" = [1500, 483]
+"first.time" = [745, 459]
+"more.if.a" = [847, 730]

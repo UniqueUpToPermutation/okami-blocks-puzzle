@@ -13,7 +13,9 @@ gives you its colour (if several are, the one you rolled onto first).
 open. Click any face you can
 reach, however far, and you roll there by the shortest way: under the mouse
 it fills with your colour, and a line shows the way you'll take, faint where
-blocks hide it. Every face you land on along the way counts.
+blocks hide it. Every face you land on along the way counts. The arrows or
+WASD turn the camera a quarter around the level: left, right, over the top
+or underneath.
 
 **The game** (`crates/blocks`):
 
@@ -26,7 +28,8 @@ blocks hide it. Every face you land on along the way counts.
   drop-down, and a scene naming another doesn't load.
 - `behaviours.rs`: the game's own blocks for behaviours: `face_at` (the
   face a raycast hit), `roll_timeline` (makes the timeline that rolls
-  the player all along a path), `draw_path` (shows the way along one).
+  the player all along a path), `draw_path` (shows the way along one),
+  `quarter_turn` (makes the timeline that turns the camera).
 - `navigation.rs`: okami's `NavGraph` of every way to roll over the blocks
   (a node per empty cell beside a block, an edge per roll), put on the
   entity with a `RollGraph` and made again when a block moves.
@@ -56,15 +59,23 @@ Behaviours tab:
   over (`roll_timeline`'s `then` waits for it), it answers `arrived` to
   whoever asked. How long each roll takes is its variable `roll_time`.
 
+**The camera is another**, `turn` (`camera.scene.toml`): each key sends it the
+signal `turn` with the axis to turn about; `quarter_turn` makes the timeline.
+Pressed while it's turning (its state machine, `camera`, says so), the last
+key is kept in `next` and done after. `turn_time` is how long a quarter takes.
+It turns about where its instance is in the level.
+
 **Scenes** (`content/scenes`): `level.scene.toml` (the default: blocks,
-each a `Block` + `BoxCollider` + mesh; camera; lights; one instance each of
-the next two), `player.scene.toml` (the player and its *idle*/*rolling*
-state machine), `controller.scene.toml` (the controller's settings).
+each a `Block` + `BoxCollider` + mesh; lights; one instance each of
+the next three), `player.scene.toml` (the player and its *idle*/*rolling*
+state machine), `controller.scene.toml` (the controller's settings),
+`camera.scene.toml` (the camera, on the rig that turns it).
 Meshes and materials: `content/blocks.gen.toml`.
 
 **Look without a window:** `cargo run -p blocks --example snapshot --
-<seconds> <out.png> ["x,y,z,up;..."]` renders the game offscreen at that
-moment, optionally sending the player from place to place first.
+<seconds> <out.png> ["x,y,z,up;..."] ["ArrowLeft,KeyW"]` renders the game
+offscreen at that moment, optionally sending the player from place to place
+and pressing keys first.
 
 - `config/engine.toml`: which modules the engine creates, and their settings.
 - `content/`: textures, sounds and other assets.

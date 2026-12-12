@@ -113,7 +113,7 @@ wait = [1120, 140]
 
 [behaviours.hints.nodes]
 moved = { op = "on_mouse_move", then = ["show", "keep"], comment = "Show the way to what's under the mouse" }
-ray = { op = "raycast", origin = "moved.origin", direction = "moved.direction" }
+ray = { op = "raycast", origin = "mouse_ray.origin", direction = "mouse_ray.direction" }
 face = { op = "face_at", point = "ray.point", normal = "ray.normal" }
 way = { op = "find_path", graph = "rolls", from = "here", to = "face" }
 show = { op = "draw_path", path = "way.path", onto = "face" }
@@ -123,9 +123,11 @@ keep = { op = "set_var", var = "place", value = "face" }
 player = { op = "child", of = "parent", tag = "player" }
 here = { op = "get", of = "player", component = "WorldTransform", field = "translation" }
 rolls = { op = "child", of = "parent", tag = "navigation" }
+mouse_ray = { op = "mouse_ray" }
+on = { op = "on", signal = "arrived" , then = "show" }
 
 [behaviours.hints.places]
-moved = [0, 0]
+moved = [-74, -16]
 ray = [260, 120]
 face = [520, 180]
 player = [0, 330]
@@ -134,3 +136,5 @@ rolls = [520, 420]
 way = [800, 200]
 show = [1080, 0]
 keep = [1080, 200]
+mouse_ray = [17, 121]
+on = [202, -125]

@@ -8,10 +8,14 @@
 //!   player all the way along a path; its `then` runs when it's there.
 //! - `draw_path { path?, onto? }`: show the way along a path, until the next
 //!   `draw_path` (with no path: nothing).
+//! - `quarter_turn { in, axis, time }`: make the timeline turning this entity a
+//!   quarter about one of its own axes (the camera's); `then` when it's there.
 //!
 //! A face travels between them as a point ([`BlockFace::to_point`]). A path
 //! is okami's `find_path`'s, through the graph of every way to roll
 //! ([`navigation`](crate::navigation)): the middles of the cells it goes by.
+
+use std::f32::consts::FRAC_PI_2;
 
 use okami_engine::ModuleError;
 use okami_sim::{
@@ -43,6 +47,11 @@ static DRAW_PATH: OpInfo = OpInfo::action(
     &[maybe("path"), maybe("onto")],
     "Show the way the player would roll along `path` (from `find_path`), the last roll onto the face `onto` if one can be, until the next `draw_path`. No path: show none.",
 );
+static QUARTER_TURN: OpInfo = OpInfo::timeline(
+    "quarter_turn",
+    &[data("in"), data("axis"), data("time")],
+    "Make a timeline under `in` that turns this entity, where it is, a quarter about `axis` (its own, as it's turned now; right-handed), in `time` seconds. `then`: once it's there.",
+);
 
 /// How many straight pieces a roll's curve is made of.
 const PIECES: usize = 24;
@@ -53,6 +62,7 @@ pub fn register(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.behaviour_value(&FACE_AT, face_at)?;
     game.behaviour_action(&DRAW_PATH, draw_path)?;
     game.behaviour_timeline(&ROLL_TIMELINE, roll_timeline)?;
+    game.behaviour_timeline(&QUARTER_TURN, quarter_turn)?;
     Ok(())
 }
 
@@ -110,6 +120,33 @@ fn roll_timeline(cx: &BlockContext<'_>, args: &BlockArgs<'_>) -> Option<NewTimel
         );
     }
     timeline
+}
+
+fn quarter_turn(cx: &BlockContext<'_>, args: &BlockArgs<'_>) -> Option<NewTimeline> {
+    let entity = cx.me();
+    let timeline = (|| {
+        let (_, turned, at) = cx.world(entity)?.to_scale_rotation_translation();
+        let axis = args.vec3("axis")?.try_normalize()?;
+        let time = args.number("time").filter(|t| t.is_finite())?.max(0.01);
+        let poses = turn(turned, axis, time).into_iter().map(|(time, turned)| (time, at, turned)).collect();
+        Some(NewTimeline::new(entity, args.entity("in")?, poses))
+    })();
+    if timeline.is_none() {
+        log::warn!("quarter_turn: `in` must be an entity, `axis` a direction, `time` a number");
+    }
+    timeline
+}
+
+/// A quarter turn from `turned` about its own `axis`, over `time` seconds.
+fn turn(turned: Quat, axis: Vec3, time: f32) -> Vec<(f32, Quat)> {
+    let at = |s: f32| turned * Quat::from_axis_angle(axis, s * FRAC_PI_2);
+    let mut poses: Vec<_> =
+        (0..PIECES).map(|i| i as f32 / PIECES as f32).map(|s| (time * s, at(grid::ease(s)))).collect();
+    // Square with the world, if it's meant to be, so rounding doesn't build
+    // up turn after turn.
+    let (end, square) = (at(1.0).normalize(), snap(at(1.0)));
+    poses.push((time, if end.angle_between(square) < 0.01 { square } else { end }));
+    poses
 }
 
 /// The rolls from `cell` through `path`'s cells in order, the last one onto
@@ -198,17 +235,39 @@ mod tests {
         assert_eq!(rolls(&[IVec3::NEG_Y]), None);
     }
 
+    #[test]
+    fn four_quarter_turns_come_back() {
+        let mut turned = Quat::IDENTITY;
+        let mut ends = Vec::new();
+        for axis in [Vec3::Y, Vec3::X].iter().cycle().take(8) {
+            let poses = turn(turned, *axis, 0.3);
+            assert!(poses.windows(2).all(|w| w[0].0 < w[1].0), "on and on in time");
+            assert!(poses[0].1.angle_between(turned) < 1e-3, "from where it is");
+            turned = poses.last().unwrap().1;
+            assert!((turned.angle_between(poses[0].1) - FRAC_PI_2).abs() < 1e-3, "a quarter");
+            ends.push(turned);
+        }
+        // About its own axes: X after Y is the world's −Z by then.
+        assert!((ends[1] * Vec3::Y).abs_diff_eq(Vec3::X, 1e-6), "{}", ends[1] * Vec3::Y);
+        let mut back = Quat::IDENTITY;
+        for _ in 0..4000 {
+            back = turn(back, Vec3::Y, 0.3).last().unwrap().1;
+        }
+        assert!(back.angle_between(Quat::IDENTITY) < 1e-3, "a thousand times around, still square");
+    }
+
     /// The scenes' graphs read whole, with these blocks: no node or pin is
     /// unknown, nor a signal (a scene with one wouldn't load).
     #[test]
     fn the_scenes_behaviours_read() {
-        for info in [&FACE_AT, &DRAW_PATH, &ROLL_TIMELINE] {
+        for info in [&FACE_AT, &DRAW_PATH, &ROLL_TIMELINE, &QUARTER_TURN] {
             okami_sim::behaviour_catalogue::register(info).unwrap();
         }
         let scenes = [
-            ("move", include_str!("../../../content/scenes/player.scene.toml")),
-            ("steer", include_str!("../../../content/scenes/controller.scene.toml")),
-            ("hints", include_str!("../../../content/scenes/controller.scene.toml")),
+            ("move", include_str!("../../../content/prefabs/player.scene.toml")),
+            ("turn", include_str!("../../../content/prefabs/camera.scene.toml")),
+            ("steer", include_str!("../../../content/prefabs/controller.scene.toml")),
+            ("hints", include_str!("../../../content/prefabs/controller.scene.toml")),
         ];
         for (name, text) in scenes {
             let scene: toml::Table = text.parse().unwrap();

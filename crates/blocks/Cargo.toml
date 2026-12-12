@@ -19,6 +19,8 @@ serde.workspace = true
 log.workspace = true
 
 [dev-dependencies]
+# The snapshot example's keys.
+okami-core.workspace = true
 # Reading scene-file tables in tests.
 toml = "1"
 # The snapshot example: the project rendered offscreen (okami's headless harness).
